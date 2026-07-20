@@ -1,0 +1,87 @@
+{% extends 'social/base.html' %}
+{% block title %}Messages | SocialSphere{% endblock %}
+
+{% block content %}
+<div class="chat-layout-container">
+    <!-- Left Pane: Conversations List -->
+    <aside class="chat-threads-sidebar">
+        <div class="threads-header">
+            <h3>Direct Messages</h3>
+        </div>
+        <div class="threads-list">
+            {% for u in chat_users %}
+            <a href="{% url 'messages' %}?user_id={{ u.id }}" class="thread-item-row {% if active_chat_user == u %}active{% endif %}">
+                <img src="{{ u.profile.get_avatar }}" alt="Avatar" class="thread-avatar">
+                <div class="thread-info">
+                    <span class="thread-name">{{ u.first_name|default:u.username }}</span>
+                    <span class="thread-username">@{{ u.username }}</span>
+                </div>
+            </a>
+            {% empty %}
+            <p class="empty-threads-text">No active conversations. Visit profiles to start chatting!</p>
+            {% endfor %}
+        </div>
+    </aside>
+
+    <!-- Right Pane: Active Messaging Workspace -->
+    <main class="chat-workspace">
+        {% if active_chat_user %}
+        <!-- Chat Header -->
+        <header class="chat-header">
+            <a href="{% url 'profile' username=active_chat_user.username %}" class="chat-header-user">
+                <img src="{{ active_chat_user.profile.get_avatar }}" alt="Avatar" class="avatar-sm">
+                <div class="chat-header-info">
+                    <span class="chat-header-name">{{ active_chat_user.first_name|default:active_chat_user.username }}</span>
+                    <span class="chat-header-status">@{{ active_chat_user.username }}</span>
+                </div>
+            </a>
+        </header>
+
+        <!-- Messages Timeline -->
+        <div class="chat-messages-container" id="chat-messages-container">
+            {% for m in chat_messages %}
+            <div class="message-bubble-wrapper {% if m.sender == request.user %}sent{% else %}received{% endif %}" id="msg-{{ m.id }}">
+                {% if m.sender != request.user %}
+                <img src="{{ m.sender.profile.get_avatar }}" alt="Avatar" class="avatar-xs chat-bubble-avatar">
+                {% endif %}
+                <div class="message-bubble-content">
+                    <div class="bubble-text">{{ m.text }}</div>
+                    <span class="bubble-timestamp">{{ m.created_at|date:"i:P" }}</span>
+                </div>
+            </div>
+            {% empty %}
+            <div class="empty-chat-prompt" id="empty-chat-prompt">
+                <p>This is the start of your message history with @{{ active_chat_user.username }}.</p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Chat Input Form -->
+        <footer class="chat-input-bar">
+            <form id="chat-send-form" class="chat-send-form">
+                {% csrf_token %}
+                <input type="hidden" id="receiver-id-val" value="{{ active_chat_user.id }}">
+                <input type="text" id="chat-input-field" placeholder="Type a message..." autocomplete="off" required>
+                <button type="submit" class="chat-send-btn" aria-label="Send message">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </form>
+        </footer>
+        {% else %}
+        <!-- Select Thread Prompt -->
+        <div class="select-thread-empty-state">
+            <i class="fa-solid fa-comments empty-chat-icon"></i>
+            <h3>Your Inbox</h3>
+            <p>Select an existing conversation from the sidebar or click "Message" on a profile page to start chatting.</p>
+        </div>
+        {% endif %}
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if active_chat_user %}
+<!-- Load the private messaging script configured for active chat polling -->
+<script src="{% static 'social/js/messages.js' %}"></script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends 'social/base.html' %}
+{% block title %}Search | SocialSphere{% endblock %}
+
+{% block content %}
+<div class="search-page-wrapper">
+    <!-- Search Bar Form -->
+    <div class="search-header">
+        <form action="{% url 'search' %}" method="GET" class="search-page-form">
+            <i class="fa-solid fa-magnifying-glass search-page-icon"></i>
+            <input type="text" name="q" value="{{ query }}" placeholder="Search users, captions, or #hashtags..." class="search-page-input" autocomplete="off" required>
+            <button type="submit" class="btn btn-primary">Search</button>
+        </form>
+    </div>
+
+    {% if query %}
+    <div class="search-info-bar">
+        <p>Results for <strong>"{{ query }}"</strong></p>
+    </div>
+
+    <!-- Search Tabs navigation -->
+    <div class="search-tabs">
+        <button class="search-tab-btn active" onclick="switchSearchTab('search-people')">People ({{ users_results|length }})</button>
+        <button class="search-tab-btn" onclick="switchSearchTab('search-posts')">Posts ({{ posts_results|length }})</button>
+    </div>
+
+    <!-- People Results Tab -->
+    <div class="search-tab-content active" id="search-people">
+        <div class="search-results-list">
+            {% for f in users_results %}
+            <div class="suggested-user-row search-result-row">
+                <a href="{% url 'profile' username=f.username %}" class="user-row-avatar">
+                    <img src="{{ f.profile.get_avatar }}" alt="Avatar">
+                </a>
+                <div class="user-row-info">
+                    <a href="{% url 'profile' username=f.username %}" class="user-row-name">{{ f.first_name|default:f.username }} {{ f.last_name }}</a>
+                    <span class="user-row-username">@{{ f.username }}</span>
+                    {% if f.profile.bio %}
+                    <p class="search-user-bio">{{ f.profile.bio|truncatewords:8 }}</p>
+                    {% endif %}
+                </div>
+                {% if f != request.user %}
+                <button class="btn btn-outline btn-sm follow-btn" data-username="{{ f.username }}">
+                    Follow
+                </button>
+                {% endif %}
+            </div>
+            {% empty %}
+            <div class="search-empty-state">
+                <i class="fa-solid fa-user-slash"></i>
+                <p>No matching users found.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Posts Results Tab -->
+    <div class="search-tab-content" id="search-posts">
+        <div class="timeline-container">
+            {% include 'social/post_list_partial.html' with posts=posts_results %}
+        </div>
+    </div>
+
+    {% else %}
+    <!-- Initial/Empty Search Prompt -->
+    <div class="search-empty-prompt">
+        <i class="fa-solid fa-compass empty-compass-icon"></i>
+        <h3>Find what you are looking for</h3>
+        <p>Type username, text caption keywords, or hashtags like <strong>#photography</strong> in the bar above.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function switchSearchTab(tabId) {
+        document.querySelectorAll(".search-tab-content").forEach(el => el.classList.remove("active"));
+        document.querySelectorAll(".search-tab-btn").forEach(el => el.classList.remove("active"));
+
+        document.getElementById(tabId).classList.add("active");
+        event.currentTarget.classList.add("active");
+    }
+</script>
+{% endblock %}

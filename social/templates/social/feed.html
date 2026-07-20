@@ -1,0 +1,239 @@
+{% extends 'social/base.html' %}
+{% load static %}
+
+{% block title %}Home | SocialSphere{% endblock %}
+
+{% block content %}
+<div class="feed-grid">
+    <!-- Center Timeline Column -->
+    <div class="feed-center">
+        <!-- Stories Section -->
+        <div class="stories-container">
+            <div class="stories-scroll">
+                <!-- Current User Story -->
+                <div class="story-pill current-user-story">
+                    <div class="story-avatar-wrapper">
+                        <img src="{{ user.profile.get_avatar }}" alt="Your avatar" class="story-avatar">
+                        <div class="story-add-badge"><i class="fa-solid fa-plus"></i></div>
+                    </div>
+                    <span class="story-username">Your Story</span>
+                </div>
+                
+                <!-- Mock Stories from Suggested Users -->
+                {% for sug_user in suggested_users %}
+                <div class="story-pill">
+                    <div class="story-avatar-wrapper active-story">
+                        <img src="{{ sug_user.profile.get_avatar }}" alt="Avatar" class="story-avatar">
+                    </div>
+                    <span class="story-username">{{ sug_user.username }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Create Post Card -->
+        <div class="feed-create-card">
+            <form action="{% url 'create_post' %}" method="POST" enctype="multipart/form-data" id="inline-post-form">
+                {% csrf_token %}
+                <div class="create-post-header">
+                    <img src="{{ user.profile.get_avatar }}" alt="Your avatar" class="avatar-sm">
+                    <textarea name="caption" placeholder="What's on your mind? Add #hashtags..." class="feed-create-textarea" id="inline-caption-input" required></textarea>
+                </div>
+                
+                <!-- Upload preview placeholder -->
+                <div class="image-preview-container" id="inline-image-preview-container"></div>
+
+                <div class="create-post-footer">
+                    <div class="create-post-actions">
+                        <label for="inline-file-input" class="post-action-btn" title="Add Images">
+                            <i class="fa-regular fa-image"></i>
+                            <span>Photo</span>
+                        </label>
+                        <input type="file" name="images" multiple accept="image/*" class="hidden-file-input" id="inline-file-input">
+                        
+                        <button type="button" class="post-action-btn" id="inline-emoji-trigger" title="Add Emoji">
+                            <i class="fa-regular fa-face-smile"></i>
+                            <span>Emoji</span>
+                        </button>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm px-4">Post</button>
+                </div>
+                
+                <!-- Inline Emoji Popover -->
+                <div class="emoji-popover inline-emoji-popover" id="inline-emoji-popover">
+                    <span class="emoji-option" onclick="insertInlineEmoji('😀')">😀</span>
+                    <span class="emoji-option" onclick="insertInlineEmoji('😂')">😂</span>
+                    <span class="emoji-option" onclick="insertInlineEmoji('🥰')">🥰</span>
+                    <span class="emoji-option" onclick="insertInlineEmoji('😎')">😎</span>
+                    <span class="emoji-option" onclick="insertInlineEmoji('🔥')">🔥</span>
+                    <span class="emoji-option" onclick="insertInlineEmoji('✨')">✨</span>
+                    <span class="emoji-option" onclick="insertInlineEmoji('🙌')">🙌</span>
+                    <span class="emoji-option" onclick="insertInlineEmoji('❤️')">❤️</span>
+                    <span class="emoji-option" onclick="insertInlineEmoji('👍')">👍</span>
+                </div>
+            </form>
+        </div>
+
+        <!-- Feed Timeline list -->
+        <div class="timeline-container" id="timeline-container">
+            {% include 'social/post_list_partial.html' %}
+        </div>
+
+        <!-- Infinite Scroll Loader -->
+        <div class="scroll-loader" id="scroll-loader" style="display: none;">
+            <div class="spinner"></div>
+        </div>
+        
+        <!-- End of Feed Message -->
+        <div class="feed-end-message" id="feed-end-message" style="display: none;">
+            <i class="fa-solid fa-circle-check"></i>
+            <p>You're all caught up!</p>
+        </div>
+    </div>
+
+    <!-- Right Sidebar Column -->
+    <div class="feed-right">
+        <!-- Search Box -->
+        <div class="search-sidebar-box">
+            <form action="{% url 'search' %}" method="GET" class="sidebar-search-form">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" name="q" placeholder="Search people, posts, or tags..." class="sidebar-search-input">
+            </form>
+        </div>
+
+        <!-- Suggested Users -->
+        <div class="sidebar-card">
+            <div class="sidebar-card-header">
+                <h3>Who to follow</h3>
+                <a href="{% url 'search' %}" class="card-header-link">See all</a>
+            </div>
+            <div class="sidebar-card-list">
+                {% for sug_user in suggested_users %}
+                <div class="suggested-user-row">
+                    <a href="{% url 'profile' username=sug_user.username %}" class="user-row-avatar">
+                        <img src="{{ sug_user.profile.get_avatar }}" alt="Avatar">
+                    </a>
+                    <div class="user-row-info">
+                        <a href="{% url 'profile' username=sug_user.username %}" class="user-row-name">{{ sug_user.first_name|default:sug_user.username }}</a>
+                        <span class="user-row-username">@{{ sug_user.username }}</span>
+                    </div>
+                    <button class="btn btn-outline btn-xs follow-btn" data-username="{{ sug_user.username }}">
+                        Follow
+                    </button>
+                </div>
+                {% empty %}
+                <p class="empty-list-text">No suggestions available.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Trending Topics -->
+        <div class="sidebar-card">
+            <div class="sidebar-card-header">
+                <h3>Trending Topics</h3>
+            </div>
+            <div class="sidebar-card-list">
+                {% for hashtag in trending_hashtags %}
+                <div class="trend-row">
+                    <div class="trend-info">
+                        <a href="{% url 'search' %}?q=%23{{ hashtag.name }}" class="trend-name">#{{ hashtag.name }}</a>
+                        <span class="trend-posts">{{ hashtag.count }} posts</span>
+                    </div>
+                    <i class="fa-solid fa-arrow-trend-up trend-icon"></i>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Latest Activities -->
+        <div class="sidebar-card">
+            <div class="sidebar-card-header">
+                <h3>Recent Activity</h3>
+            </div>
+            <div class="sidebar-card-list">
+                {% for activity in recent_activities %}
+                <div class="activity-row">
+                    <img src="{{ activity.sender.profile.get_avatar }}" alt="Avatar" class="avatar-xs">
+                    <div class="activity-text">
+                        <strong>@{{ activity.sender.username }}</strong> {{ activity.text }}
+                        <span class="activity-time">{{ activity.created_at|timesince }} ago</span>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="empty-list-text">No recent notifications.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Local scripts for inline post file picking and emoji insertions
+    document.addEventListener("DOMContentLoaded", () => {
+        const fileInput = document.getElementById("inline-file-input");
+        const previewContainer = document.getElementById("inline-image-preview-container");
+
+        if (fileInput) {
+            fileInput.addEventListener("change", (e) => {
+                previewContainer.innerHTML = "";
+                const files = e.target.files;
+                if (files.length > 0) {
+                    previewContainer.style.display = "flex";
+                    for (let i = 0; i < files.length; i++) {
+                        const file = files[i];
+                        const reader = new FileReader();
+                        reader.onload = (event) => {
+                            const wrapper = document.createElement("div");
+                            wrapper.className = "preview-img-wrapper";
+                            
+                            const img = document.createElement("img");
+                            img.src = event.target.result;
+                            img.className = "preview-img";
+                            
+                            const removeBtn = document.createElement("button");
+                            removeBtn.type = "button";
+                            removeBtn.className = "preview-remove";
+                            removeBtn.innerHTML = "&times;";
+                            removeBtn.onclick = () => {
+                                wrapper.remove();
+                                if (previewContainer.children.length === 0) {
+                                    previewContainer.style.display = "none";
+                                    fileInput.value = "";
+                                }
+                            };
+                            
+                            wrapper.appendChild(img);
+                            wrapper.appendChild(removeBtn);
+                            previewContainer.appendChild(wrapper);
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                } else {
+                    previewContainer.style.display = "none";
+                }
+            });
+        }
+
+        // Emoji picker toggle
+        const emojiTrigger = document.getElementById("inline-emoji-trigger");
+        const emojiPopover = document.getElementById("inline-emoji-popover");
+        if (emojiTrigger && emojiPopover) {
+            emojiTrigger.addEventListener("click", (e) => {
+                e.stopPropagation();
+                emojiPopover.classList.toggle("active");
+            });
+            document.addEventListener("click", () => {
+                emojiPopover.classList.remove("active");
+            });
+        }
+    });
+
+    function insertInlineEmoji(emoji) {
+        const input = document.getElementById("inline-caption-input");
+        input.value += emoji;
+        input.focus();
+    }
+</script>
+{% endblock %}

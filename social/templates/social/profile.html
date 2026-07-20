@@ -1,0 +1,275 @@
+{% extends 'social/base.html' %}
+{% block title %}{{ profile_user.first_name|default:profile_user.username }} (@{{ profile_user.username }}) | SocialSphere{% endblock %}
+
+{% block content %}
+<div class="profile-page-wrapper">
+    <!-- Cover Banner -->
+    <div class="profile-banner-container" style="background-image: url('{{ profile.get_cover }}');">
+        {% if profile_user == request.user %}
+        <a href="{% url 'edit_profile' %}" class="banner-edit-overlay-btn" title="Edit banner">
+            <i class="fa-solid fa-camera"></i>
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Profile Info Header Block -->
+    <div class="profile-header-block">
+        <div class="profile-avatar-row">
+            <div class="profile-avatar-container">
+                <img src="{{ profile.get_avatar }}" alt="{{ profile_user.username }}" class="profile-avatar-main">
+                {% if profile_user == request.user %}
+                <a href="{% url 'edit_profile' %}" class="avatar-edit-overlay-btn" title="Edit avatar">
+                    <i class="fa-solid fa-camera"></i>
+                </a>
+                {% endif %}
+            </div>
+
+            <!-- Profile Action Buttons -->
+            <div class="profile-actions-wrapper">
+                {% if profile_user == request.user %}
+                <a href="{% url 'edit_profile' %}" class="btn btn-outline">Edit Profile</a>
+                <a href="{% url 'change_password' %}" class="btn btn-outline" title="Change Password"><i class="fa-solid fa-key"></i></a>
+                {% else %}
+                <a href="{% url 'messages' %}?user_id={{ profile_user.id }}" class="btn btn-outline"><i class="fa-regular fa-envelope"></i> Message</a>
+                <button class="btn {% if is_following %}btn-outline{% else %}btn-primary{% endif %} profile-follow-trigger" data-username="{{ profile_user.username }}">
+                    {% if is_following %}Following{% else %}Follow{% endif %}
+                </button>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="profile-meta-info">
+            <h2 class="profile-full-name">{{ profile_user.first_name }} {{ profile_user.last_name }}</h2>
+            <span class="profile-username">@{{ profile_user.username }}</span>
+            
+            {% if profile.bio %}
+            <p class="profile-bio">{{ profile.bio }}</p>
+            {% else %}
+            <p class="profile-bio empty">No bio yet.</p>
+            {% endif %}
+        </div>
+
+        <!-- Followers/Following Counts -->
+        <div class="profile-stats-row">
+            <div class="stat-item">
+                <span class="stat-count">{{ posts.count }}</span>
+                <span class="stat-label">posts</span>
+            </div>
+            <div class="stat-item clickable" onclick="openFollowModal('followers')">
+                <span class="stat-count" id="followers-stat-val">{{ profile.followers_count }}</span>
+                <span class="stat-label">followers</span>
+            </div>
+            <div class="stat-item clickable" onclick="openFollowModal('following')">
+                <span class="stat-count" id="following-stat-val">{{ profile.following_count }}</span>
+                <span class="stat-label">following</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs: Posts vs Saved Posts -->
+    <div class="profile-tabs-nav">
+        <button class="tab-btn active" onclick="switchProfileTab('posts-grid')">
+            <i class="fa-solid fa-table-cells"></i> Posts
+        </button>
+        {% if profile_user == request.user %}
+        <button class="tab-btn" onclick="switchProfileTab('saved-grid')">
+            <i class="fa-solid fa-bookmark"></i> Saved
+        </button>
+        {% endif %}
+    </div>
+
+    <!-- Posts Grid Panel -->
+    <div class="profile-tab-content active" id="posts-grid">
+        <div class="posts-masonry-grid">
+            {% for post in posts %}
+            <a href="{% url 'post_detail' post_id=post.id %}" class="grid-post-card">
+                {% if post.images.all %}
+                <img src="{{ post.images.first.get_image }}" alt="Post thumbnail" class="grid-post-img">
+                {% if post.images.count > 1 %}
+                <div class="grid-post-multi-badge"><i class="fa-regular fa-clone"></i></div>
+                {% endif %}
+                {% else %}
+                <!-- Text-only post placeholder representation -->
+                <div class="grid-text-post-card">
+                    <p class="text-card-excerpt">{{ post.caption|truncatewords:15 }}</p>
+                </div>
+                {% endif %}
+                <div class="grid-card-overlay">
+                    <div class="overlay-stats">
+                        <span><i class="fa-solid fa-heart"></i> {{ post.likes_count }}</span>
+                        <span><i class="fa-solid fa-comment"></i> {{ post.comments_count }}</span>
+                    </div>
+                </div>
+            </a>
+            {% empty %}
+            <div class="grid-empty-state">
+                <i class="fa-solid fa-camera"></i>
+                <p>No posts shared yet.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% if profile_user == request.user %}
+    <!-- Saved Posts Panel -->
+    <div class="profile-tab-content" id="saved-grid">
+        <div class="posts-masonry-grid">
+            {% for post in saved_posts %}
+            <a href="{% url 'post_detail' post_id=post.id %}" class="grid-post-card">
+                {% if post.images.all %}
+                <img src="{{ post.images.first.get_image }}" alt="Post thumbnail" class="grid-post-img">
+                {% if post.images.count > 1 %}
+                <div class="grid-post-multi-badge"><i class="fa-regular fa-clone"></i></div>
+                {% endif %}
+                {% else %}
+                <div class="grid-text-post-card">
+                    <p class="text-card-excerpt">{{ post.caption|truncatewords:15 }}</p>
+                </div>
+                {% endif %}
+                <div class="grid-card-overlay">
+                    <div class="overlay-stats">
+                        <span><i class="fa-solid fa-heart"></i> {{ post.likes_count }}</span>
+                        <span><i class="fa-solid fa-comment"></i> {{ post.comments_count }}</span>
+                    </div>
+                </div>
+            </a>
+            {% empty %}
+            <div class="grid-empty-state">
+                <i class="fa-regular fa-bookmark"></i>
+                <p>No saved posts.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modal Overlays for Followers & Following Lists -->
+<div class="modal-overlay" id="follow-modal">
+    <div class="modal-content follow-modal-content">
+        <div class="modal-header">
+            <h3 id="follow-modal-title">Followers</h3>
+            <button class="modal-close-btn" onclick="closeFollowModal()">&times;</button>
+        </div>
+        
+        <!-- Followers Container -->
+        <div class="modal-body follow-users-list" id="followers-list-container" style="display: none;">
+            {% for f in followers %}
+            <div class="suggested-user-row">
+                <a href="{% url 'profile' username=f.username %}" class="user-row-avatar">
+                    <img src="{{ f.profile.get_avatar }}" alt="Avatar">
+                </a>
+                <div class="user-row-info">
+                    <a href="{% url 'profile' username=f.username %}" class="user-row-name">{{ f.first_name|default:f.username }}</a>
+                    <span class="user-row-username">@{{ f.username }}</span>
+                </div>
+                {% if f != request.user %}
+                <button class="btn btn-outline btn-xs follow-btn" data-username="{{ f.username }}">
+                    Follow
+                </button>
+                {% endif %}
+            </div>
+            {% empty %}
+            <p class="empty-list-text text-center py-4">No followers found.</p>
+            {% endfor %}
+        </div>
+
+        <!-- Following Container -->
+        <div class="modal-body follow-users-list" id="following-list-container" style="display: none;">
+            {% for f in following %}
+            <div class="suggested-user-row">
+                <a href="{% url 'profile' username=f.username %}" class="user-row-avatar">
+                    <img src="{{ f.profile.get_avatar }}" alt="Avatar">
+                </a>
+                <div class="user-row-info">
+                    <a href="{% url 'profile' username=f.username %}" class="user-row-name">{{ f.first_name|default:f.username }}</a>
+                    <span class="user-row-username">@{{ f.username }}</span>
+                </div>
+                {% if f != request.user %}
+                <button class="btn btn-outline btn-xs follow-btn" data-username="{{ f.username }}">
+                    Following
+                </button>
+                {% endif %}
+            </div>
+            {% empty %}
+            <p class="empty-list-text text-center py-4">Not following anyone yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Handles tab switching in Profile
+    function switchProfileTab(tabId) {
+        document.querySelectorAll(".profile-tab-content").forEach(el => el.classList.remove("active"));
+        document.querySelectorAll(".profile-tabs-nav .tab-btn").forEach(el => el.classList.remove("active"));
+
+        document.getElementById(tabId).classList.add("active");
+        
+        // Find which tab button triggered this
+        event.currentTarget.classList.add("active");
+    }
+
+    // Opens Followers/Following list modal
+    function openFollowModal(type) {
+        const modal = document.getElementById("follow-modal");
+        const title = document.getElementById("follow-modal-title");
+        const followersDiv = document.getElementById("followers-list-container");
+        const followingDiv = document.getElementById("following-list-container");
+
+        modal.classList.add("active");
+
+        if (type === 'followers') {
+            title.innerText = 'Followers';
+            followersDiv.style.display = 'block';
+            followingDiv.style.display = 'none';
+        } else {
+            title.innerText = 'Following';
+            followersDiv.style.display = 'none';
+            followingDiv.style.display = 'block';
+        }
+    }
+
+    function closeFollowModal() {
+        document.getElementById("follow-modal").classList.remove("active");
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        // Toggle follow in profile
+        const headerFollowBtn = document.querySelector(".profile-follow-trigger");
+        if (headerFollowBtn) {
+            headerFollowBtn.addEventListener("click", () => {
+                const username = headerFollowBtn.getAttribute("data-username");
+                const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                
+                fetch(`/user/${username}/follow/`, {
+                    method: "POST",
+                    headers: {
+                        "X-CSRFToken": csrfToken,
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        if (data.following) {
+                            headerFollowBtn.innerText = "Following";
+                            headerFollowBtn.classList.remove("btn-primary");
+                            headerFollowBtn.classList.add("btn-outline");
+                        } else {
+                            headerFollowBtn.innerText = "Follow";
+                            headerFollowBtn.classList.remove("btn-outline");
+                            headerFollowBtn.classList.add("btn-primary");
+                        }
+                        // Update counts dynamically
+                        const fVal = document.getElementById("followers-stat-val");
+                        if (fVal) fVal.innerText = data.followers_count;
+                    }
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,226 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SocialSphere - A modern, responsive premium social media platform for sharing thoughts, media, and connecting with friends.">
+    <title>{% block title %}SocialSphere{% endblock %}</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- App CSS -->
+    <link rel="stylesheet" href="{% static 'social/css/style.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Theme Initializer Script to prevent flashing -->
+    <script>
+        const theme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+    </script>
+
+    <!-- Floating Toast Alerts -->
+    {% if messages %}
+    <div class="toast-container" id="toast-container">
+        {% for message in messages %}
+        <div class="toast toast-{{ message.tags }}">
+            <i class="fa-solid {% if message.tags == 'success' %}fa-circle-check{% elif message.tags == 'error' %}fa-circle-xmark{% else %}fa-circle-info{% endif %}"></i>
+            <span class="toast-message">{{ message }}</span>
+            <button class="toast-close" onclick="this.parentElement.remove()">&times;</button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="app-layout">
+        {% if user.is_authenticated %}
+        <!-- Left Sidebar Navigation -->
+        <aside class="left-sidebar">
+            <div class="sidebar-brand">
+                <a href="{% url 'feed' %}" class="brand-link">
+                    <i class="fa-solid fa-circle-nodes brand-logo"></i>
+                    <span class="brand-text">SocialSphere</span>
+                </a>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="{% url 'feed' %}" class="nav-item {% if request.resolver_match.url_name == 'feed' %}active{% endif %}">
+                    <i class="fa-solid fa-house"></i>
+                    <span class="nav-label">Home</span>
+                </a>
+                <a href="{% url 'search' %}" class="nav-item {% if request.resolver_match.url_name == 'search' %}active{% endif %}">
+                    <i class="fa-solid fa-compass"></i>
+                    <span class="nav-label">Explore</span>
+                </a>
+                <a href="{% url 'messages' %}" class="nav-item {% if request.resolver_match.url_name == 'messages' %}active{% endif %}">
+                    <i class="fa-solid fa-envelope"></i>
+                    <span class="nav-label">Messages</span>
+                    {% if unread_messages_count > 0 %}
+                    <span class="badge badge-message">{{ unread_messages_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="{% url 'notifications' %}" class="nav-item {% if request.resolver_match.url_name == 'notifications' %}active{% endif %}">
+                    <i class="fa-solid fa-bell"></i>
+                    <span class="nav-label">Notifications</span>
+                    {% if unread_notifications_count > 0 %}
+                    <span class="badge badge-notification">{{ unread_notifications_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="{% url 'profile' username=user.username %}" class="nav-item {% if request.resolver_match.url_name == 'profile' and request.path == '/user/'|add:user.username|add:'/' %}active{% endif %}">
+                    <i class="fa-solid fa-bookmark"></i>
+                    <span class="nav-label">Bookmarks</span>
+                </a>
+                <a href="{% url 'profile' username=user.username %}" class="nav-item {% if request.resolver_match.url_name == 'profile' and request.path != '/user/'|add:user.username|add:'/' %}active{% endif %}">
+                    <i class="fa-solid fa-user"></i>
+                    <span class="nav-label">Profile</span>
+                </a>
+                {% if user.is_staff %}
+                <a href="{% url 'admin_dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
+                    <i class="fa-solid fa-gauge-high"></i>
+                    <span class="nav-label">Dashboard</span>
+                </a>
+                {% endif %}
+            </nav>
+
+            <div class="sidebar-footer">
+                <button class="theme-toggle-btn" id="theme-toggle-btn" aria-label="Toggle dark mode">
+                    <i class="fa-solid fa-moon dark-icon"></i>
+                    <i class="fa-solid fa-sun light-icon"></i>
+                    <span class="theme-label">Theme</span>
+                </button>
+                
+                <div class="user-pill">
+                    <img src="{{ user.profile.get_avatar }}" alt="Avatar" class="user-pill-avatar">
+                    <div class="user-pill-info">
+                        <span class="user-pill-name">{{ user.first_name|default:user.username }}</span>
+                        <span class="user-pill-username">@{{ user.username }}</span>
+                    </div>
+                    <a href="{% url 'logout' %}" class="logout-link" title="Logout">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </a>
+                </div>
+            </div>
+        </aside>
+        {% endif %}
+
+        <!-- Main Body Wrapper -->
+        <div class="main-wrapper {% if not user.is_authenticated %}full-width{% endif %}">
+            <!-- Mobile Sticky Header -->
+            {% if user.is_authenticated %}
+            <header class="mobile-header">
+                <a href="{% url 'feed' %}" class="brand-link">
+                    <i class="fa-solid fa-circle-nodes brand-logo"></i>
+                    <span class="brand-text">SocialSphere</span>
+                </a>
+                <div class="mobile-header-actions">
+                    <a href="{% url 'notifications' %}" class="mobile-action-btn">
+                        <i class="fa-solid fa-bell"></i>
+                        {% if unread_notifications_count > 0 %}
+                        <span class="mobile-badge">{{ unread_notifications_count }}</span>
+                        {% endif %}
+                    </a>
+                    <button class="theme-toggle-btn-mobile" onclick="toggleTheme()">
+                        <i class="fa-solid fa-moon"></i>
+                    </button>
+                </div>
+            </header>
+            {% endif %}
+
+            <!-- Core Content Container -->
+            <div class="content-container">
+                {% block content %}{% endblock %}
+            </div>
+
+            <!-- Mobile Bottom Bar -->
+            {% if user.is_authenticated %}
+            <nav class="mobile-bottom-nav">
+                <a href="{% url 'feed' %}" class="mobile-nav-item {% if request.resolver_match.url_name == 'feed' %}active{% endif %}">
+                    <i class="fa-solid fa-house"></i>
+                </a>
+                <a href="{% url 'search' %}" class="mobile-nav-item {% if request.resolver_match.url_name == 'search' %}active{% endif %}">
+                    <i class="fa-solid fa-compass"></i>
+                </a>
+                <a href="#" class="mobile-nav-item open-post-modal-trigger">
+                    <i class="fa-solid fa-circle-plus"></i>
+                </a>
+                <a href="{% url 'messages' %}" class="mobile-nav-item {% if request.resolver_match.url_name == 'messages' %}active{% endif %}">
+                    <i class="fa-solid fa-envelope"></i>
+                    {% if unread_messages_count > 0 %}
+                    <span class="mobile-badge">{{ unread_messages_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="{% url 'profile' username=user.username %}" class="mobile-nav-item {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+                    <img src="{{ user.profile.get_avatar }}" alt="Avatar" class="mobile-avatar">
+                </a>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Create Post Modal Dialog (Global) -->
+    {% if user.is_authenticated %}
+    <div class="modal-overlay" id="global-post-modal">
+        <div class="modal-content post-modal-content">
+            <div class="modal-header">
+                <h3>Create New Post</h3>
+                <button class="modal-close-btn" id="close-post-modal">&times;</button>
+            </div>
+            <form action="{% url 'create_post' %}" method="POST" enctype="multipart/form-data" class="post-modal-form">
+                {% csrf_token %}
+                <div class="modal-form-user">
+                    <img src="{{ user.profile.get_avatar }}" alt="Avatar" class="avatar-sm">
+                    <span class="username">@{{ user.username }}</span>
+                </div>
+                
+                <textarea name="caption" placeholder="What's on your mind? Add #hashtags..." class="modal-textarea" required></textarea>
+                
+                <!-- Multiple Images Upload Preview Zone -->
+                <div class="upload-zone" id="modal-upload-zone">
+                    <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+                    <p class="upload-text">Drag & drop images here or <span>browse</span></p>
+                    <input type="file" name="images" multiple accept="image/*" class="modal-file-input" id="modal-file-input">
+                </div>
+                <div class="image-preview-container" id="modal-image-preview-container"></div>
+                
+                <!-- Emoji Support Box -->
+                <div class="form-toolbar">
+                    <div class="toolbar-tools">
+                        <button type="button" class="toolbar-btn" id="emoji-picker-btn" title="Add Emoji">
+                            <i class="fa-regular fa-face-smile"></i>
+                        </button>
+                    </div>
+                    <button type="submit" class="btn btn-primary submit-post-btn">Post</button>
+                </div>
+                
+                <!-- Emoji Popover -->
+                <div class="emoji-popover" id="emoji-popover">
+                    <span class="emoji-option" onclick="insertEmoji('😀')">😀</span>
+                    <span class="emoji-option" onclick="insertEmoji('😂')">😂</span>
+                    <span class="emoji-option" onclick="insertEmoji('🥰')">🥰</span>
+                    <span class="emoji-option" onclick="insertEmoji('😎')">😎</span>
+                    <span class="emoji-option" onclick="insertEmoji('🔥')">🔥</span>
+                    <span class="emoji-option" onclick="insertEmoji('✨')">✨</span>
+                    <span class="emoji-option" onclick="insertEmoji('✈️')">✈️</span>
+                    <span class="emoji-option" onclick="insertEmoji('🙌')">🙌</span>
+                    <span class="emoji-option" onclick="insertEmoji('❤️')">❤️</span>
+                    <span class="emoji-option" onclick="insertEmoji('👍')">👍</span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Floating Action Button for Creating Posts -->
+    <button class="floating-create-btn open-post-modal-trigger" aria-label="Create new post">
+        <i class="fa-solid fa-plus"></i>
+    </button>
+    {% endif %}
+
+    <!-- Scripts -->
+    <script src="{% static 'social/js/app.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,155 @@
+{% extends 'social/base.html' %}
+{% block title %}Admin Dashboard | SocialSphere{% endblock %}
+
+{% block content %}
+<div class="admin-dashboard-wrapper">
+    <div class="admin-dashboard-header">
+        <h2>Admin Dashboard</h2>
+        <p>Operational overview, platform analytics, and moderation tools.</p>
+    </div>
+
+    <!-- Analytics Cards Grid -->
+    <div class="admin-stats-grid">
+        <div class="admin-stat-card">
+            <div class="stat-card-icon users"><i class="fa-solid fa-users"></i></div>
+            <div class="stat-card-info">
+                <span class="count">{{ users_count }}</span>
+                <span class="label">Total Users</span>
+            </div>
+        </div>
+        <div class="admin-stat-card">
+            <div class="stat-card-icon posts"><i class="fa-solid fa-file-invoice"></i></div>
+            <div class="stat-card-info">
+                <span class="count">{{ posts_count }}</span>
+                <span class="label">Total Posts</span>
+            </div>
+        </div>
+        <div class="admin-stat-card">
+            <div class="stat-card-icon likes"><i class="fa-solid fa-heart"></i></div>
+            <div class="stat-card-info">
+                <span class="count">{{ likes_count }}</span>
+                <span class="label">Likes Placed</span>
+            </div>
+        </div>
+        <div class="admin-stat-card">
+            <div class="stat-card-icon comments"><i class="fa-solid fa-comments"></i></div>
+            <div class="stat-card-info">
+                <span class="count">{{ comments_count }}</span>
+                <span class="label">Comments Made</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-splits-grid">
+        <!-- Top Active & Recent Users Tables -->
+        <div class="admin-split-card">
+            <div class="card-header">
+                <h3>Top Active Authors</h3>
+            </div>
+            <div class="table-container">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Username</th>
+                            <th>Posts Count</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in top_users %}
+                        <tr>
+                            <td>
+                                <div class="table-user-cell">
+                                    <img src="{{ u.profile.get_avatar }}" alt="Avatar" class="avatar-xs">
+                                    <span>{{ u.first_name|default:u.username }}</span>
+                                </div>
+                            </td>
+                            <td>@{{ u.username }}</td>
+                            <td>{{ u.posts_cnt }}</td>
+                            <td>
+                                <a href="{% url 'profile' username=u.username %}" class="btn btn-outline btn-xs">View</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="admin-split-card">
+            <div class="card-header">
+                <h3>Recent Registrations</h3>
+            </div>
+            <div class="table-container">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Joined</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in recent_users %}
+                        <tr>
+                            <td>
+                                <div class="table-user-cell">
+                                    <img src="{{ u.profile.get_avatar }}" alt="Avatar" class="avatar-xs">
+                                    <span>@{{ u.username }}</span>
+                                </div>
+                            </td>
+                            <td>{{ u.date_joined|date:"M d, Y" }}</td>
+                            <td>
+                                <span class="status-badge active">Active</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Moderation Reports Panel -->
+    <div class="admin-reports-card">
+        <div class="card-header">
+            <h3>Content Moderation Queue</h3>
+            <span class="badge badge-warning">Review Needed</span>
+        </div>
+        <div class="table-container">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Author</th>
+                        <th>Excerpt</th>
+                        <th>Created At</th>
+                        <th>Comments Count</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in flagged_posts %}
+                    <tr>
+                        <td><strong>@{{ p.author.username }}</strong></td>
+                        <td><span class="table-excerpt">{{ p.caption|truncatewords:10 }}</span></td>
+                        <td>{{ p.created_at|date:"M d, H:i" }}</td>
+                        <td><span class="badge badge-notification">{{ p.comments_cnt }}</span></td>
+                        <td class="action-buttons-cell">
+                            <a href="{% url 'post_detail' post_id=p.id %}" class="btn btn-outline btn-xs mr-2"><i class="fa-regular fa-eye"></i> View</a>
+                            <a href="{% url 'delete_post' post_id=p.id %}" class="btn btn-outline btn-xs text-danger-btn" onclick="return confirm('Confirm deletion of this post?')">
+                                <i class="fa-regular fa-trash-can"></i> Delete
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-4 empty-row">All clear! No posts flagged for moderation review.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

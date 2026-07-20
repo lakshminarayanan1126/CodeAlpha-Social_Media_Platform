@@ -1,0 +1,68 @@
+{% extends 'social/base.html' %}
+{% block title %}Notifications | SocialSphere{% endblock %}
+
+{% block content %}
+<div class="notifications-page-wrapper">
+    <div class="notifications-header">
+        <h2>Notifications</h2>
+        {% if notifications_list %}
+        <form action="{% url 'clear_notifications' %}" method="POST">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline btn-sm text-danger-btn">
+                <i class="fa-solid fa-trash-can"></i> Clear All
+            </button>
+        </form>
+        {% endif %}
+    </div>
+
+    <div class="notifications-list-container">
+        {% for notif in notifications_list %}
+        <div class="notification-card {% if not notif.is_read %}unread{% endif %}">
+            <a href="{% url 'profile' username=notif.sender.username %}" class="notif-sender-avatar">
+                <img src="{{ notif.sender.profile.get_avatar }}" alt="{{ notif.sender.username }}">
+            </a>
+            
+            <div class="notif-text-content">
+                <p>
+                    <a href="{% url 'profile' username=notif.sender.username %}" class="notif-sender-name">
+                        <strong>@{{ notif.sender.username }}</strong>
+                    </a> 
+                    {{ notif.text }}
+                </p>
+                <span class="notif-time">{{ notif.created_at|timesince }} ago</span>
+            </div>
+
+            <!-- Icon indicator based on notification type -->
+            <div class="notif-type-icon-wrapper">
+                {% if notif.notification_type == 'like' %}
+                <span class="notif-icon-bubble like"><i class="fa-solid fa-heart"></i></span>
+                {% elif notif.notification_type == 'comment' %}
+                <span class="notif-icon-bubble comment"><i class="fa-solid fa-comment"></i></span>
+                {% elif notif.notification_type == 'follow' %}
+                <span class="notif-icon-bubble follow"><i class="fa-solid fa-user-plus"></i></span>
+                {% elif notif.notification_type == 'message' %}
+                <span class="notif-icon-bubble message"><i class="fa-solid fa-envelope"></i></span>
+                {% endif %}
+            </div>
+
+            <!-- Link to related post if exists -->
+            {% if notif.post %}
+            <a href="{% url 'post_detail' post_id=notif.post.id %}" class="notif-post-link-thumbnail">
+                {% if notif.post.images.all %}
+                <img src="{{ notif.post.images.first.get_image }}" alt="Thumbnail">
+                {% else %}
+                <span class="text-thumbnail"><i class="fa-solid fa-align-left"></i></span>
+                {% endif %}
+            </a>
+            {% endif %}
+        </div>
+        {% empty %}
+        <div class="notifications-empty-state">
+            <i class="fa-regular fa-bell empty-bell-icon"></i>
+            <h3>No notifications yet</h3>
+            <p>We'll notify you when someone interacts with your posts or follows you.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
